@@ -16,5 +16,4 @@
     <ProjectReference Include="..\ClapStudio.Interface.Bundles\ClapStudio.Interface.Bundles.csproj" />
     <ProjectReference Include="..\ClapStudio.Interface\ClapStudio.Interface.csproj" />
   </ItemGroup>
-
 </Project>
