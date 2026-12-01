@@ -12,4 +12,8 @@
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="*" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\ClapStudio.Interface\ClapStudio.Interface.csproj" />
+  </ItemGroup>
+
 </Project>

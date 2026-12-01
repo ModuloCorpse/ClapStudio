@@ -1,5 +1,5 @@
 ﻿using ClapStudio.Core;
-using ClapStudio.Core.ResourceViewModule;
+using ClapStudio.Core.HierarchyBrowserModule;
 using ClapStudio.Core.TestBundle;
 using ClapStudio.Interface;
 using Microsoft.UI.Xaml;
@@ -22,7 +22,7 @@ namespace ClapStudio
             m_Window = new MainWindow();
 
             TestBundle testBundle = new();
-            m_Window.RegisterViewModule(new ResourceViewModule(m_Session));
+            m_Window.RegisterViewModule(new HierarchyViewModule(m_Session));
 
 
             m_Window.RegisterBundle(testBundle);

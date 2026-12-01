@@ -11,7 +11,7 @@ namespace ClapStudio
     {
         private readonly ToggleMenuFlyoutItem m_MenuItem = new()
         {
-            Text = module.Name,
+            Text = module.Metadata.Name,
             Tag = module,
             IsChecked = false
         };
@@ -40,7 +40,7 @@ namespace ClapStudio
         private static readonly string ms_LayoutPath = Path.Combine(ms_ApplicationDataPath, "layout.json");
         private static readonly string ms_TitleSeparator = "##";
 
-        private readonly ResourcesFolder<AViewModule> m_Modules = new("Modules");
+        private readonly HierarchyFolder m_Modules = new("Modules");
         private readonly Dictionary<string, ModuleView> m_ModulesView = [];
 
         public MainWindow()
@@ -57,28 +57,28 @@ namespace ClapStudio
             RestoreLayout();
         }
 
-        public void RegisterViewModule(AViewModule module) => m_Modules.AddResource(module.Path.Split('/', StringSplitOptions.RemoveEmptyEntries), module);
+        public void RegisterViewModule(AViewModule module) => m_Modules.AddItem(module.Path.Split('/', StringSplitOptions.RemoveEmptyEntries), module);
 
         public void RegisterBundle(ABundle bundle)
         {
-            ResourcesFolder<AViewModule> bundleDirectory = new(bundle.Name);
+            HierarchyFolder bundleDirectory = new(bundle.Name);
             foreach (AViewModule module in bundle.GetViewModules())
-                bundleDirectory.AddResource(module.Path.Split('/', StringSplitOptions.RemoveEmptyEntries), module);
+                bundleDirectory.AddItem(module.Path.Split('/', StringSplitOptions.RemoveEmptyEntries), module);
             m_Modules.AddFolder(bundleDirectory);
         }
 
-        private void ConvertDirectory(ResourcesFolder<AViewModule> directory, IList<MenuFlyoutItemBase> items)
+        private void ConvertDirectory(HierarchyFolder directory, IList<MenuFlyoutItemBase> items)
         {
-            foreach (ResourcesFolder<AViewModule> subDirectory in directory.SubFolders.Values)
+            foreach (HierarchyFolder subDirectory in directory.Folders.Items)
             {
-                MenuFlyoutSubItem subDirectoryMenuItem = new() { Text = subDirectory.Name };
+                MenuFlyoutSubItem subDirectoryMenuItem = new() { Text = subDirectory.Metadata.Name };
                 ConvertDirectory(subDirectory, subDirectoryMenuItem.Items);
                 items.Add(subDirectoryMenuItem);
             }
-            foreach (AViewModule module in directory.Resources)
+            foreach (AViewModule module in directory.ItemsAs<AViewModule>())
             {
                 ModuleView moduleView = new(module);
-                ToolTipService.SetToolTip(moduleView.MenuItem, module.Description);
+                ToolTipService.SetToolTip(moduleView.MenuItem, module.Metadata.Description);
                 moduleView.MenuItem.Click += OnModuleMenuItemClick;
                 items.Add(moduleView.MenuItem);
                 m_ModulesView[module.ModuleID] = moduleView;
@@ -89,7 +89,7 @@ namespace ClapStudio
         {
             if (m_ModulesView.TryGetValue(moduleID, out ModuleView? moduleView) && moduleView.Module is not null)
             {
-                document.Title = $"{moduleID}{ms_TitleSeparator}{moduleView.Module.Name}";
+                document.Title = $"{moduleID}{ms_TitleSeparator}{moduleView.Module.Metadata.Name}";
                 document.Content = moduleView.Module.CreateView();
                 document.CanClose = true;
                 document.Loaded += (_, __) => DispatcherQueue.TryEnqueue(() => { moduleView.LoadView(document); });
@@ -186,7 +186,7 @@ namespace ClapStudio
             string moduleID = index > 0 ? document.Title[..index] : string.Empty;
             if (string.IsNullOrEmpty(moduleID))
             {
-                document.Content = new TextBlock { Text = "Module introuvable" };
+                document.Content = new TextBlock { Text = "Unavailable module" };
                 document.CanClose = true;
             }
             else

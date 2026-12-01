@@ -1,7 +1,7 @@
-<UserControl x:Class="ClapStudio.Core.ResourceViewModule.ResourceView"
+<UserControl x:Class="ClapStudio.Core.HierarchyBrowserModule.HierarchyView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:local="using:ClapStudio.Core.ResourceViewModule">
+             xmlns:local="using:ClapStudio.Core.HierarchyBrowserModule">
     <Grid AllowDrop="True" Background="Transparent" RowDefinitions="Auto,*" DragOver="OnDragOver" Drop="OnDrop">
         <Grid.ContextFlyout>
             <MenuFlyout>
@@ -9,12 +9,12 @@
             </MenuFlyout>
         </Grid.ContextFlyout>
         <StackPanel Orientation="Horizontal" Spacing="8" Padding="8">
-            <Button x:Name="BackButton" Click="OnBackButtonClick">
+            <Button x:Name="BackButton" Click="OnBackButtonClick" AllowDrop="True" DragOver="OnBackButtonDragOver" DragLeave="OnBackButtonDragLeave" Drop="OnBackButtonDrop">
                 <FontIcon Glyph="&#xE74A;" />
             </Button>
             <TextBlock x:Name="PathText" VerticalAlignment="Center" />
         </StackPanel>
-        <GridView x:Name="ItemsGrid" Grid.Row="1" SelectionMode="Extended" CanDragItems="True" />
+        <GridView x:Name="ItemsGrid" Grid.Row="1" SelectionMode="Extended" CanDragItems="True" DragItemsStarting="OnDragItemsStarting" DragItemsCompleted="OnDragItemsCompleted" />
         <TextBlock x:Name="EmptyHint" Grid.Row="1" Text="Drop your files here" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Opacity="0.6" />
   </Grid>
 </UserControl>
