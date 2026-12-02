@@ -1,6 +1,4 @@
-﻿using static ClapStudio.Interface.HierarchyItemMetadata;
-
-namespace ClapStudio.Interface
+﻿namespace ClapStudio.Interface
 {
     public abstract class HierarchyItem(HierarchyItemMetadata metadata)
     {
@@ -22,5 +20,7 @@ namespace ClapStudio.Interface
                 return m_Metadata.Name;
             return $"{m_Parent.GetFullPath()}/{m_Metadata.Name}";
         }
+
+        public abstract HierarchyItem? Duplicate();
     }
 }

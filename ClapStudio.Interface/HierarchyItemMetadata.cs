@@ -47,5 +47,7 @@
             m_ItemType = itemType;
             UpdateLastUpdatedDate();
         }
+
+        public HierarchyItemMetadata Duplicate() => new(m_Name, m_Description, m_CreationDate, m_ItemType);
     }
 }

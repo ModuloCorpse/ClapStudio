@@ -83,16 +83,34 @@ namespace ClapStudio.Interface
         public void RemoveItem(string[] path, HierarchyItem item) => SearchFolder(path, false)?.RemoveItem(item);
 
         public bool ContainsFolder(string name) => m_Folders.ContainsItem(name);
-        public bool ContainsItem(Func<HierarchyItem, bool> predicate)
+        public bool ContainsItem(Func<HierarchyItem, bool> predicate) => m_Items.ContainsItem(predicate);
+
+        public bool IsHierarchizedToItem(Func<HierarchyItem, bool> predicate)
         {
             if (m_Items.ContainsItem(predicate))
                 return true;
             foreach (KeyValuePair<string, HierarchyFolder> pair in m_Folders)
             {
-                if (pair.Value.ContainsItem(predicate))
+                if (pair.Value.IsHierarchizedToItem(predicate))
                     return true;
             }
             return false;
+        }
+
+        public override HierarchyItem? Duplicate()
+        {
+            HierarchyFolder newFolder = new(Metadata.Name);
+            foreach (HierarchyFolder folder in m_Folders.Items)
+            {
+                if (folder.Duplicate() is HierarchyFolder duplicatedFolder)
+                    newFolder.AddFolder(duplicatedFolder);
+            }
+            foreach (HierarchyItem item in m_Items.Items)
+            {
+                if (item.Duplicate() is HierarchyItem duplicatedItem)
+                    newFolder.AddItem(duplicatedItem);
+            }
+            return newFolder;
         }
     }
 }

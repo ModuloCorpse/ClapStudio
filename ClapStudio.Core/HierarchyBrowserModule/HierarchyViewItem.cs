@@ -92,7 +92,7 @@ namespace ClapStudio.Core.HierarchyBrowserModule
             MenuFlyoutItem renameMenuItem = new() { Text = "Rename" };
             renameMenuItem.Click += (_, __) => BeginRename();
             MenuFlyoutItem deleteMenuItem = new() { Text = "Delete" };
-            deleteMenuItem.Click += (_, __) => OnDelete();
+            deleteMenuItem.Click += (_, __) => Delete();
             MenuFlyout menu = new();
             menu.Items.Add(renameMenuItem);
             menu.Items.Add(deleteMenuItem);
@@ -219,11 +219,14 @@ namespace ClapStudio.Core.HierarchyBrowserModule
             m_ThumbnailBorder.BorderBrush = highlighted ? new SolidColorBrush(Colors.DodgerBlue) : null;
         }
 
+        public void Delete() => OnDelete();
+
         protected abstract void FillMenu(ref MenuFlyout menu);
         protected abstract void OnDelete();
         protected abstract void OnDoubleTapped();
         protected abstract bool IsNameValid(string name);
         protected abstract void OnRename(string newName);
-        public abstract bool TryMove(HierarchyFolder source, HierarchyFolder target);
+        public abstract bool TryMoveTo(HierarchyFolder target);
+        public abstract bool TryCopyTo(HierarchyFolder target);
     }
 }

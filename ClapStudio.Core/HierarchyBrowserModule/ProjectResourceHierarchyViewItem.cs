@@ -33,12 +33,26 @@ namespace ClapStudio.Core.HierarchyBrowserModule
                 m_HierarchyView.Refresh();
         }
 
-        public override bool TryMove(HierarchyFolder source, HierarchyFolder target)
+        public override bool TryMoveTo(HierarchyFolder target)
         {
-            if (!source.RemoveItem(m_Resource))
+            if (ReferenceEquals(m_Resource.Parent, target))
+                return false;
+            if ((m_Resource.Parent?.RemoveItem(m_Resource) ?? false) == false)
                 return false;
             target.AddItem(m_Resource);
             return true;
+        }
+
+        public override bool TryCopyTo(HierarchyFolder target)
+        {
+            if (ReferenceEquals(m_Resource.Parent, target))
+                return false;
+            if (m_Resource.Duplicate() is ProjectResource duplicatedResource)
+            {
+                target.AddItem(duplicatedResource);
+                return true;
+            }
+            return false;
         }
     }
 }

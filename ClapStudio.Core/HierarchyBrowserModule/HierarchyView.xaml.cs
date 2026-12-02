@@ -2,10 +2,12 @@
 using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using System.Diagnostics;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Storage;
+using Windows.System;
 
 namespace ClapStudio.Core.HierarchyBrowserModule
 {
@@ -18,6 +20,8 @@ namespace ClapStudio.Core.HierarchyBrowserModule
         private readonly HierarchyNavigator m_Navigator = new();
         private HierarchyViewItem? m_RenamingItem;
         private readonly List<HierarchyViewItem> m_DraggedItems = [];
+        private readonly List<HierarchyViewItem> m_ItemsToPaste = [];
+        private bool m_IsCut = false;
 
         internal HierarchyFolder? GetCurrentFolder() => m_Navigator.Current;
 
@@ -26,9 +30,21 @@ namespace ClapStudio.Core.HierarchyBrowserModule
             m_Session = session;
             InitializeComponent();
 
+            AddControlAccelerator(VirtualKey.C, OnCopyInvoked);
+            AddControlAccelerator(VirtualKey.X, OnCutInvoked);
+            AddControlAccelerator(VirtualKey.V, OnPasteInvoked);
+            AddControlAccelerator(VirtualKey.Delete, OnDeleteInvoked, VirtualKeyModifiers.None);
+
             m_Session.CurrentChanged += OnProjectChanged;
             m_Navigator.CurrentChanged += OnCurrentFolderChanged;
             OnProjectChanged();
+        }
+
+        private void AddControlAccelerator(VirtualKey key, Windows.Foundation.TypedEventHandler<KeyboardAccelerator, KeyboardAcceleratorInvokedEventArgs> handler, VirtualKeyModifiers modifiers = VirtualKeyModifiers.Control)
+        {
+            KeyboardAccelerator accelerator = new() { Key = key, Modifiers = modifiers };
+            accelerator.Invoked += handler;
+            KeyboardAccelerators.Add(accelerator);
         }
 
         private void OnProjectChanged()
@@ -162,7 +178,7 @@ namespace ClapStudio.Core.HierarchyBrowserModule
         {
             switch (item)
             {
-                case StorageFile file when file.Path.Length > 0 && !project.ContainsResource(file.Path):
+                case StorageFile file when file.Path.Length > 0 && !target.ContainsItem(item => item is ProjectResource resource && string.Equals(resource.Path, file.Path, StringComparison.OrdinalIgnoreCase)):
                 {
                     target.AddItem(new ProjectResource(file.Path));
                     break;
@@ -271,6 +287,57 @@ namespace ClapStudio.Core.HierarchyBrowserModule
                 m_RenamingItem = null;
         }
 
+        private void OnCopyInvoked(KeyboardAccelerator _, KeyboardAcceleratorInvokedEventArgs args)
+        {
+            if (FocusManager.GetFocusedElement(XamlRoot) is TextBox)
+                return;
+            FillClipboard(false);
+            args.Handled = true;
+        }
+
+        private void OnCutInvoked(KeyboardAccelerator _, KeyboardAcceleratorInvokedEventArgs args)
+        {
+            if (FocusManager.GetFocusedElement(XamlRoot) is TextBox)
+                return;
+            FillClipboard(true);
+            args.Handled = true;
+        }
+
+        private void OnPasteInvoked(KeyboardAccelerator _, KeyboardAcceleratorInvokedEventArgs args)
+        {
+            if (FocusManager.GetFocusedElement(XamlRoot) is TextBox)
+                return;
+            HandlePaste();
+            args.Handled = true;
+        }
+
+        private void FillClipboard(bool isCut)
+        {
+            HierarchyViewItem[] selectedItems = [.. ItemsGrid.SelectedItems.OfType<HierarchyViewItem>()];
+            if (selectedItems.Length == 0)
+                return;
+            m_ItemsToPaste.Clear();
+            m_ItemsToPaste.AddRange(selectedItems);
+            m_IsCut = isCut;
+        }
+
+        private void DeleteSelectedItems()
+        {
+            HierarchyViewItem[] selectedItems = [.. ItemsGrid.SelectedItems.OfType<HierarchyViewItem>()];
+            if (selectedItems.Length == 0)
+                return;
+            foreach (HierarchyViewItem item in selectedItems)
+                item.Delete();
+        }
+
+        private void OnDeleteInvoked(KeyboardAccelerator _, KeyboardAcceleratorInvokedEventArgs args)
+        {
+            if (FocusManager.GetFocusedElement(XamlRoot) is TextBox)
+                return;
+            DeleteSelectedItems();
+            args.Handled = true;
+        }
+
         private void OnDragItemsStarting(object _, DragItemsStartingEventArgs dragItemsStartingEventArgs)
         {
             m_DraggedItems.Clear();
@@ -293,18 +360,46 @@ namespace ClapStudio.Core.HierarchyBrowserModule
 
         private void MoveDraggedItems(HierarchyFolder destination, HierarchyViewItem? excluded)
         {
-            HierarchyFolder? source = m_Navigator.Current;
-            if (source == null)
-                return;
+            HierarchyViewItem[] draggedItemsArray = [..m_DraggedItems];
+            m_DraggedItems.Clear();
+            MoveHierarchyViewItems(draggedItemsArray, destination, excluded);
+        }
 
-            foreach (HierarchyViewItem viewItem in m_DraggedItems.ToList())
+        private void HandlePaste()
+        {
+            HierarchyFolder? destination = m_Navigator.Current;
+            if (destination != null)
+            {
+                HierarchyViewItem[] itemsToPasteArray = [.. m_ItemsToPaste];
+                if (m_IsCut)
+                {
+                    m_ItemsToPaste.Clear();
+                    MoveHierarchyViewItems(itemsToPasteArray, destination, null);
+                }
+                else
+                    CopyHierarchyViewItems(itemsToPasteArray, destination, null);
+            }
+        }
+
+        private void MoveHierarchyViewItems(HierarchyViewItem[] viewItems, HierarchyFolder destination, HierarchyViewItem? excluded)
+        {
+            foreach (HierarchyViewItem viewItem in viewItems)
             {
                 if (ReferenceEquals(viewItem, excluded) || destination.ContainsFolder(viewItem.DisplayName) || destination.ContainsItem(i => i.Metadata.Name == viewItem.DisplayName))
                     continue;
-                viewItem.TryMove(source, destination);
+                viewItem.TryMoveTo(destination);
             }
+            Refresh();
+        }
 
-            m_DraggedItems.Clear();
+        private void CopyHierarchyViewItems(HierarchyViewItem[] viewItems, HierarchyFolder destination, HierarchyViewItem? excluded)
+        {
+            foreach (HierarchyViewItem viewItem in viewItems)
+            {
+                if (ReferenceEquals(viewItem, excluded) || destination.ContainsFolder(viewItem.DisplayName) || destination.ContainsItem(i => i.Metadata.Name == viewItem.DisplayName))
+                    continue;
+                viewItem.TryCopyTo(destination);
+            }
             Refresh();
         }
 

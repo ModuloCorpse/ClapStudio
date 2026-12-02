@@ -11,7 +11,7 @@ namespace ClapStudio
     {
         private readonly ToggleMenuFlyoutItem m_MenuItem = new()
         {
-            Text = module.Metadata.Name,
+            Text = module.Name,
             Tag = module,
             IsChecked = false
         };
@@ -32,6 +32,15 @@ namespace ClapStudio
             m_View = null;
             m_MenuItem.IsChecked = false;
         }
+    }
+
+    public class ModuleHierarchyItem(AViewModule module) : HierarchyItem(new(module.Name, module.Description, DateTime.Now, HierarchyItemMetadata.EItemType.Other))
+    {
+        private readonly AViewModule m_Module = module;
+
+        public AViewModule Module => m_Module;
+
+        public override HierarchyItem? Duplicate() => new ModuleHierarchyItem(m_Module);
     }
 
     public sealed partial class MainWindow : Window, IDockAdapter
@@ -57,13 +66,13 @@ namespace ClapStudio
             RestoreLayout();
         }
 
-        public void RegisterViewModule(AViewModule module) => m_Modules.AddItem(module.Path.Split('/', StringSplitOptions.RemoveEmptyEntries), module);
+        public void RegisterViewModule(AViewModule module) => m_Modules.AddItem(module.Path.Split('/', StringSplitOptions.RemoveEmptyEntries), new ModuleHierarchyItem(module));
 
         public void RegisterBundle(ABundle bundle)
         {
             HierarchyFolder bundleDirectory = new(bundle.Name);
             foreach (AViewModule module in bundle.GetViewModules())
-                bundleDirectory.AddItem(module.Path.Split('/', StringSplitOptions.RemoveEmptyEntries), module);
+                bundleDirectory.AddItem(module.Path.Split('/', StringSplitOptions.RemoveEmptyEntries), new ModuleHierarchyItem(module));
             m_Modules.AddFolder(bundleDirectory);
         }
 
@@ -75,10 +84,11 @@ namespace ClapStudio
                 ConvertDirectory(subDirectory, subDirectoryMenuItem.Items);
                 items.Add(subDirectoryMenuItem);
             }
-            foreach (AViewModule module in directory.ItemsAs<AViewModule>())
+            foreach (ModuleHierarchyItem moduleItem in directory.ItemsAs<ModuleHierarchyItem>())
             {
+                AViewModule module = moduleItem.Module;
                 ModuleView moduleView = new(module);
-                ToolTipService.SetToolTip(moduleView.MenuItem, module.Metadata.Description);
+                ToolTipService.SetToolTip(moduleView.MenuItem, module.Description);
                 moduleView.MenuItem.Click += OnModuleMenuItemClick;
                 items.Add(moduleView.MenuItem);
                 m_ModulesView[module.ModuleID] = moduleView;
@@ -89,7 +99,7 @@ namespace ClapStudio
         {
             if (m_ModulesView.TryGetValue(moduleID, out ModuleView? moduleView) && moduleView.Module is not null)
             {
-                document.Title = $"{moduleID}{ms_TitleSeparator}{moduleView.Module.Metadata.Name}";
+                document.Title = $"{moduleID}{ms_TitleSeparator}{moduleView.Module.Name}";
                 document.Content = moduleView.Module.CreateView();
                 document.CanClose = true;
                 document.Loaded += (_, __) => DispatcherQueue.TryEnqueue(() => { moduleView.LoadView(document); });

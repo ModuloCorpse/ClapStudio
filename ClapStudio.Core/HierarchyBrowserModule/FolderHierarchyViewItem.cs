@@ -36,14 +36,26 @@ namespace ClapStudio.Core.HierarchyBrowserModule
                 m_HierarchyView.Refresh();
         }
 
-        public override bool TryMove(HierarchyFolder source, HierarchyFolder target)
+        public override bool TryMoveTo(HierarchyFolder target)
         {
-            if (ReferenceEquals(target, m_Folder))
+            if (ReferenceEquals(target, m_Folder) || ReferenceEquals(m_Folder.Parent, target))
                 return false;
-            if (!source.RemoveFolder(m_Folder.Metadata.Name))
+            if ((m_Folder.Parent?.RemoveFolder(m_Folder.Metadata.Name) ?? false) == false)
                 return false;
             target.AddFolder(m_Folder);
             return true;
+        }
+
+        public override bool TryCopyTo(HierarchyFolder target)
+        {
+            if (ReferenceEquals(target, m_Folder) || ReferenceEquals(m_Folder.Parent, target))
+                return false;
+            if (m_Folder.Duplicate() is HierarchyFolder duplicatedFolder)
+            {
+                target.AddFolder(duplicatedFolder);
+                return true;
+            }
+            return false;
         }
 
         private void OnItemDragOver(object _, DragEventArgs dragEventArgs)

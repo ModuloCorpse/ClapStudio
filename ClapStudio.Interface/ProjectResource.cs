@@ -1,6 +1,6 @@
 ﻿namespace ClapStudio.Interface
 {
-    public class ProjectResource(string path) : HierarchyItem(GetFileMetadata(path))
+    public class ProjectResource : HierarchyItem
     {
         private static readonly string[] ms_VideoExtensions = [".mp4", ".mov", ".mkv", ".avi", ".webm", ".wmv", ".m4v"];
         private static readonly string[] ms_AudioExtensions = [".mp3", ".wav", ".flac", ".aac", ".ogg", ".m4a"];
@@ -28,8 +28,13 @@
             return new(System.IO.Path.GetFileNameWithoutExtension(path), path, creationDate, itemType);
         }
 
-        private readonly string m_Path = path;
+        private readonly string m_Path;
 
         public string Path => m_Path;
+
+        public ProjectResource(string path) : base(GetFileMetadata(path)) => m_Path = path;
+        public ProjectResource(HierarchyItemMetadata metadata, string path) : base(metadata) => m_Path = path;
+
+        public override HierarchyItem? Duplicate() => new ProjectResource(Metadata.Duplicate(), m_Path);
     }
 }
